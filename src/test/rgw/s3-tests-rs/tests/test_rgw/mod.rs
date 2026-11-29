@@ -22,6 +22,7 @@ mod key_path_conflict;
 mod key_separators;
 mod lifecycle;
 mod listing_intervals;
+mod meta_headers;
 mod nsfs_abandon;
 mod nsfs_place_bucket;
 mod nsfs_symlink;
