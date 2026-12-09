@@ -97,3 +97,7 @@ path = "tests/test_bench/mod.rs"
 [[test]]
 name = "test_corpus"
 path = "tests/test_corpus/mod.rs"
+
+[[test]]
+name = "test_smithy"
+path = "tests/test_smithy/mod.rs"
