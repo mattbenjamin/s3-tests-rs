@@ -8,7 +8,7 @@ correspondence between them by set intersection of the names.
 
 ## What is here
 
-Four kinds of work, six modules.
+Four kinds of work, seven modules.
 
 | module | tests | source |
 |---|---|---|
@@ -18,7 +18,8 @@ Four kinds of work, six modules.
 | `test_sns` | 64 | `test_sns.py`;  the HTTP subset of `test_bn.py`, and its Kafka tests whose topics are not persistent;  Kafka scenarios of our own;  original event-record, HTTPS and topic-configuration tests |
 | `test_bench` | 7 | original — `elbencho` workload automation |
 | `test_corpus` | 12 | original — the conversion corpus |
-| **total** | **974** | |
+| `test_smithy` | 25 | `test_smithy_conformance.py` — AWS Smithy-driven S3/IAM/STS conformance |
+| **total** | **999** | |
 
 The Python sources are the s3-tests suite vendored in the Ceph tree at
 `src/test/rgw/s3-tests/`;  `test_bn.py` is
@@ -48,7 +49,8 @@ makes the correspondence greppable rather than remembered:
 | `test_bn.py` | 87 | 10 | 77 |
 | `test_s3control.py` | 1 | 0 | 1 |
 | `test_utils.py` | 1 | 0 | 1 |
-| **total** | **1059** | **748** | **311** |
+| `test_smithy_conformance.py` | 25 | 25 | 0 |
+| **total** | **1084** | **773** | **311** |
 
 `test_bn.py`'s Kafka tests whose topics are not persistent are
 translated and keep their names (2026-11-12), as its HTTP tests in
@@ -80,7 +82,7 @@ gate, and may carry several.
 | `fails_on_posix` | 167 | |
 | `fails_on_nsfs` | 86 | |
 | `fails_on_aws` | 59 | |
-| `fails_on_rgw` | 19 | on by default |
+| `fails_on_rgw` | 35 | on by default |
 | `fails_on_rados` | 17 | RGW over RADOS, for a filesystem driver's own S3 behaviour |
 | `fails_on_noobaa` | 3 | NooBaa, for a capture from their gateway |
 | `rgw_admin` | 68 | **requires** the feature — Admin Ops endpoints and driver hints |

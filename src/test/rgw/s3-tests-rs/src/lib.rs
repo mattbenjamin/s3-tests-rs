@@ -12,4 +12,5 @@ pub mod http;
 pub mod notify_receiver;
 pub mod policy;
 pub mod random;
+pub mod smithy;
 pub mod webidentity;

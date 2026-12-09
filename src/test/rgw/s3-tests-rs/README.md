@@ -21,6 +21,7 @@ Targets Ceph RGW (and any S3-compatible endpoint) using the Rust-native AWS SDK.
 | `test_sns` | 64 | `test_sns.py`;  the HTTP subset of `test_bn.py`, and its Kafka tests whose topics are not persistent;  Kafka scenarios of our own;  original event-record, HTTPS and topic-configuration tests |
 | `test_bench` | 7 | original — `elbencho` automation |
 | `test_corpus` | 12 | original — see `tests/test_corpus/README.md` |
+| `test_smithy` | 25 | `test_smithy_conformance.py` — AWS Smithy-driven S3/IAM/STS conformance |
 
 `STATUS.md` is the count of what is here, what each module was
 translated from, what is gated and why, and what remains unported.
@@ -220,6 +221,7 @@ cargo nextest run -P headers           # SigV2 header validation tests
 cargo nextest run -P signing           # payload signing mode matrix
 cargo nextest run -P sns               # SNS topic and notification config
 cargo nextest run -P iam               # IAM user policies
+cargo nextest run -P smithy            # AWS Smithy-driven S3/IAM/STS conformance
 cargo nextest run -P basic             # bucket-list + object-ops + copy + conditional + cors + acl
 cargo nextest run -P all               # everything, including infra-dependent
 ```
@@ -349,7 +351,7 @@ cargo nextest run --no-default-features
 
 | Feature | Default | Tests skipped | Notes |
 |---|---|---|---|
-| `fails_on_rgw` | **yes** | 19 | RGW-specific failures |
+| `fails_on_rgw` | **yes** | 35 | RGW-specific failures |
 | `fails_on_aws` | no | 59 | Behaviors that differ from AWS (includes bucket logging) |
 | `fails_on_dbstore` | no | 223 | Features not supported by dbstore |
 | `fails_on_posix` | no | 167 | Features not supported by the posix driver |
@@ -380,6 +382,46 @@ the standard POSIX API does not expose such mechanisms.  The noobaa
 nsfs implementation, which uses the same hierarchical mapping, has the
 same limitation.  Tests tagged `fails_on_nsfs` exercise key patterns
 that trigger this conflict.
+
+## AWS Smithy conformance suite
+
+`tests/test_smithy/` dynamically drives S3, IAM, and STS conformance checks from
+AWS's published Smithy 2.0 models (`aws/api-models-aws`), mirroring
+`s3tests/functional/test_smithy_conformance.py` (Ceph PR #74993). It covers
+sub-resource dispatch safety for every modeled S3 bucket/object sub-resource,
+RFC 7232 ETag / conditional header handling, and modeled error-code surfaces for
+S3, IAM, and STS.
+
+By default, tests run completely offline against the compact vendored snapshot
+in `src/smithy/aws_models_snapshot.json`:
+
+```bash
+# Active conformance tests (respects default fails_on_rgw gating)
+cargo nextest run -P smithy
+
+# Full conformance suite including tests exposing open RGW trackers
+cargo nextest run -P smithy --no-default-features
+
+# Pull and run directly against the latest upstream Smithy models without modifying the repo
+S3TESTS_SMITHY_LIVE=1 cargo nextest run -P smithy --no-default-features
+```
+
+To refresh the vendored snapshot or check for upstream model drift in CI:
+
+```bash
+cargo run --bin smithy-update -- --diff
+cargo run --bin smithy-update -- --check
+```
+
+You can also point at a specific git ref or local checkout of
+`aws/api-models-aws` via `S3TESTS_SMITHY_REF`, `S3TESTS_SMITHY_MODEL_DIR`, or
+`S3TESTS_SMITHY_SNAPSHOT` (or `--ref` / `--from-dir` on `smithy-update`).
+Offline unit tests for the Smithy extractor and updater run without a cluster:
+
+```bash
+cargo test --lib smithy
+cargo test --bin smithy-update
+```
 
 ## Validating RGW's nsfs driver
 
@@ -450,7 +492,9 @@ s3-tests-rs/
     hints.rs                 #   driver hints, put back when the test ends
     access_model.rs          #   the nsfs access model's invariant, for any test to assert
     corpus/                  #   the conversion corpus's shared code
+    smithy/                  #   AWS Smithy 2.0 model extractor & vendored snapshot
     bin/corpus-compare.rs    #   compares two corpus captures
+    bin/smithy-update.rs     #   refreshes/drift-checks the vendored Smithy snapshot
   scripts/
     validate.rs              # runs the suite across the nsfs deployments
     adoption/                # stands NooBaa up for the conversion corpus
@@ -458,6 +502,7 @@ s3-tests-rs/
     test_rgw/                # RGW's own extensions:  nsfs, identity, Admin Ops
     test_corpus/             # the conversion corpus
     test_bench/              # elbencho workloads
+    test_smithy/             # AWS Smithy-driven S3/IAM/STS conformance suite
     test_s3/                 # S3 API tests (18 modules, plus test_sns and test_iam)
       bucket_list.rs         #   list objects v1/v2, delimiters, prefixes, pagination
       object_ops.rs          #   CRUD, range requests, metadata, bucket naming
